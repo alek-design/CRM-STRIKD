@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script>window.STRIKD_BUILD="2026-11-29 16:09:53 UTC"</script>
+<script>window.STRIKD_BUILD="2026-11-29 16:50:55 UTC"</script>
 <script>(function(){var n=0;function show(t){try{var bm=document.getElementById("bootMsg");if(!document.getElementById("sgAuth")&&bm&&bm.hidden)return;if(++n>3)return;var b=document.getElementById("errBox");if(!b){b=document.createElement("div");b.id="errBox";b.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;background:#7f1d1d;color:#fff;font:12px/1.35 -apple-system,system-ui,sans-serif;padding:8px 10px;border-radius:10px;pointer-events:none;white-space:pre-wrap;word-break:break-word";(document.body||document.documentElement).appendChild(b);}b.textContent+=(b.textContent?"\n":"")+"Error: "+String(t).slice(0,220);}catch(_){}}window.addEventListener("error",function(e){if(e.lineno<=1||(e.filename&&e.filename.indexOf(location.origin)!==0))return;show((e.message||"")+(e.filename?" @"+e.filename.split("/").pop()+":"+e.lineno:""));});window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("promesa: "+(r&&(r.message||r.code)||r));});})();</script>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="STRIKD"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<link rel="stylesheet" href="/auth.css?v=1795968593">
+<link rel="stylesheet" href="/auth.css?v=1795971055">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="/claude-shim.js?v=1795968593"></script>
+<script src="/claude-shim.js?v=1795971055"></script>
 </head><body>
 <title>Tablero de Meets</title>
 <script>
@@ -2354,22 +2354,35 @@ function fillWeekSelect(sel, value, withAll){
   sel.value = value;
 }
 
+/* cada parte de la pantalla se dibuja por separado: si una falla, las demás siguen (antes una falla dejaba Outreach en blanco) */
+const RENDER_ERR = {};
+function safeR(name, fn){
+  try{ fn(); if (RENDER_ERR[name]){ delete RENDER_ERR[name]; showRenderErr(); } }
+  catch(e){ const msg = String(e && e.message || e), ln = String(e && e.stack || "").split("\n").slice(1, 3).map(x => x.trim()).join(" · ");
+    if (!RENDER_ERR[name] || RENDER_ERR[name].msg !== msg){ RENDER_ERR[name] = {msg, ln}; try{ console.error("render " + name, e); }catch(_){} showRenderErr(); } }
+}
+function showRenderErr(){
+  let b = document.getElementById("renderErr"); const list = Object.entries(RENDER_ERR);
+  if (!list.length){ if (b) b.remove(); return; }
+  if (!b){ b = document.createElement("div"); b.id = "renderErr"; b.style.cssText = "position:fixed;left:8px;right:8px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9999;background:#7f1d1d;color:#fff;font:12px/1.4 system-ui;padding:8px 10px;border-radius:10px;max-height:40vh;overflow:auto;user-select:all"; b.onclick = () => b.remove(); document.body.appendChild(b); }
+  b.textContent = "Algo falló al mostrar " + list.map(([n, x]) => `${n}: ${x.msg} (${x.ln})`).join(" | ") + " · " + (window.STRIKD_BUILD || "") + " · Mándale captura a Alek. (toca para cerrar)";
+}
 async function render(){
   try{ syncTz(); tzHint(); }catch(_){}
   try{ const sp = $("stagePick"); if (sp) sp.hidden = !(adminMode() && !S.editingId); }catch(_){}
   if (!S.boardWeek) S.boardWeek = S.currentKey;
   if (document.visibilityState==="visible") presBeat(false);
-  computeTeam();
-  const ids = Object.keys(S.team);
+  safeR("equipo", computeTeam);
+  const ids = Object.keys(S.team || {});
   const ps = await profiles([...new Set(Object.keys(S.members).concat((S.config && S.config.headId) ? [S.config.headId] : []))]); S.ps = ps;
   { const bw = $("bkWho"); if (bw) [...bw.options].forEach(o => { const t = esc(String(nameOf(ps, o.value))) + (o.value===S.uid ? " (yo)" : ""); if (o.innerHTML !== t) o.innerHTML = t; }); } // si el formulario se abrió antes de cargar los nombres
-  renderBoard(ps, ids); // ranking: solo AM
+  safeR("ranking", () => renderBoard(ps, ids)); // ranking: solo AM
   const typing = document.activeElement && document.activeElement.id && document.activeElement.id.startsWith("rej_");
-  if (adminMode()){ if (!typing) renderAdmin(ps); } else { renderMine(); if (michMode() && S.tab==="flow"){ renderFlow(ps); renderTeamChart(); } }
+  safeR("pantalla principal", () => { if (adminMode()){ if (!typing) renderAdmin(ps); } else { renderMine(); if (michMode() && S.tab==="flow"){ renderFlow(ps); renderTeamChart(); } } });
   { // Influencer: en Equipo también ve el ranking de puntos de los AM (solo consulta)
     const lb = $("flowLb"), show = michMode() && S.tab==="flow";
     if (lb){ lb.hidden = !show; if (show){ const h = `<section class="pg2 flow-lb"><div class="pg2-h"><span>Ranking de la semana</span><small class="mut">cierra vie 6 pm</small></div>${boardHtml(ps, ids, S.currentKey, true)}</section>`; if (lb.dataset.h !== h){ lb.innerHTML = h; lb.dataset.h = h; } } } }
-  syncAutoV(); inviteSync(); try{ emailIntro(); updNotice(); }catch(_){} renderMyVip(); renderOutreach(); renderSlots(); syncAcct(); syncTheme(); renderSettings(); maybeOnboard(); syncMichUi(); renderMich(); renderGuests(); taskSubs(); document.querySelectorAll("[data-tasknew]").forEach(b => b.hidden = !((adminMode() && !S.viewAs) || tkAssigner())); document.querySelectorAll("[data-agnew]").forEach(b => b.hidden = michMode() && !!S.viewAs); renderIsland(); { const va = $("vaAcct"), h = vaHtml(); if (va && va.dataset.h !== h && !busyIn(va)){ va.innerHTML = h; va.dataset.h = h; } } renderAccess(); renderVip(); renderTodo(); renderPlan(); renderPerf(); renderOrg(); renderFlow(ps); renderTeamChart(); renderReport(); renderAgenda(); renderFunnel(ps); renderContacts();
+  safeR("auto", syncAutoV); safeR("invitaciones", inviteSync); try{ emailIntro(); updNotice(); }catch(_){} safeR("Lista Mich", renderMyVip); safeR("Outreach", renderOutreach); safeR("horarios", renderSlots); safeR("cuenta", syncAcct); safeR("tema", syncTheme); safeR("Ajustes", renderSettings); safeR("bienvenida", maybeOnboard); safeR("Mich", syncMichUi); safeR("Influencers", renderMich); safeR("invitados", renderGuests); safeR("tareas", taskSubs); document.querySelectorAll("[data-tasknew]").forEach(b => b.hidden = !((adminMode() && !S.viewAs) || tkAssigner())); document.querySelectorAll("[data-agnew]").forEach(b => b.hidden = michMode() && !!S.viewAs); renderIsland(); { const va = $("vaAcct"), h = vaHtml(); if (va && va.dataset.h !== h && !busyIn(va)){ va.innerHTML = h; va.dataset.h = h; } } renderAccess(); renderVip(); renderTodo(); renderPlan(); renderPerf(); renderOrg(); renderFlow(ps); renderTeamChart(); renderReport(); renderAgenda(); renderFunnel(ps); renderContacts();
   if (S.isLead){
     const h = vaPeople(VA.role).map(id => `<option value="${id}">${id==="__mgr" ? "Manager (aún sin asignar) · todo el equipo" : esc(nameOf(ps,id))}</option>`).join("");
     const sel = $("viewAsSel"); if (sel.dataset.html !== h){ sel.innerHTML = h; sel.dataset.html = h; }
