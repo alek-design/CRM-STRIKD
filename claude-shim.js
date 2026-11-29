@@ -7,6 +7,10 @@
   CFG_NET.catch(() => {});
   const CFG = (() => { try{ const c = JSON.parse(localStorage.getItem("strikd_cfg") || "null"); if (c && c.url && c.anonKey) return Promise.resolve(c); }catch(_){} return CFG_NET; })();
   let sb, session = null, me = null;
+  // el link del correo (recuperar contraseña / invitación) trae datos en el "#": se guardan antes de que supabase-js los borre de la barra
+  const HASH0 = location.hash || "", QUERY0 = location.search || "";
+  const LINK_ERR = (() => { const m = (HASH0 + "&" + QUERY0).match(/error_code=([^&]+)/) || (HASH0 + "&" + QUERY0).match(/error_description=([^&]+)/); return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : ""; })();
+  let RECOVERY = /type=(invite|recovery)/.test(HASH0 + QUERY0);
   const ready = (async () => {
     const cfg = await CFG;
     if (!cfg.url || !cfg.anonKey) throw new Error("Falta configurar Supabase en Vercel");
@@ -18,8 +22,8 @@
     window.STRIKD_SB = sb;
     const { data } = await sb.auth.getSession();
     session = data.session;
-    const hash = location.hash || "";
-    if (session && /type=(invite|recovery)/.test(hash)) await passwordScreen(hash.includes("invite") ? "Bienvenido a STRIKD Growth" : "Nueva contraseña");
+    const hash = HASH0 + QUERY0;
+    if (session && RECOVERY){ try{ history.replaceState(null, "", location.pathname); }catch(_){} await passwordScreen(hash.includes("invite") ? "Bienvenido a STRIKD Growth" : "Nueva contraseña"); }
     if (!session){
       const st = await fetch("/api/setup").then(r => r.json()).catch(() => ({}));
       if (st.needsSetup) await setupScreen();
@@ -79,9 +83,11 @@
       el.querySelector("#sgForgot").onclick = async () => {
         const email = el.querySelector("#sgEmail").value.trim();
         if (!email) return err("Escribe tu correo arriba y vuelve a picar aquí.");
-        await sb.auth.resetPasswordForEmail(email, {redirectTo: location.origin});
-        err("Si el correo existe, te llegó un link para crear una contraseña nueva.");
+        const { error } = await sb.auth.resetPasswordForEmail(email, {redirectTo: location.origin + "/"});
+        if (error) return err(/rate|limit|security purposes/i.test(error.message) ? "Ya se pidieron varios links seguidos. Espera unos minutos y vuelve a intentar (o pídele al Head una contraseña temporal)." : "No se pudo mandar el link: " + error.message);
+        err("Listo: te mandamos un link a " + email + ". Ábrelo en este mismo celular o compu. Si no llega en 5 minutos, revisa spam o pídele al Head una contraseña temporal.");
       };
+      if (LINK_ERR){ err(/expired|otp|invalid/i.test(LINK_ERR) ? "Ese link ya expiró o ya se usó (algunos correos lo abren solos al revisarlo). Escribe tu correo y pica \"Olvidé mi contraseña\" para que te llegue uno nuevo, y ábrelo en cuanto llegue." : "El link no funcionó: " + LINK_ERR); try{ history.replaceState(null, "", location.pathname); }catch(_){} }
     });
   }
   function setupScreen(){
