@@ -54,7 +54,10 @@ module.exports = async (req, res) => {
     const { data: t } = await admin.from("app_users").select("role").eq("id", id).maybeSingle();
     if (!t) return res.status(404).json({error:"No existe ese usuario"});
     if (t.role === "head") return res.status(403).json({error:"No se puede cambiar la contraseña del Head"});
-    const temp = "Strikd-" + crypto.randomBytes(4).toString("hex");
+    // el Head puede escribir la contraseña que quiera (mínimo 8 caracteres); si no, se genera una
+    const want = typeof body.password === "string" ? body.password.trim() : "";
+    if (want && (want.length < 8 || want.length > 72)) return res.status(400).json({error:"La contraseña debe tener entre 8 y 72 caracteres"});
+    const temp = want || "Strikd-" + crypto.randomBytes(4).toString("hex");
     const { error: eu } = await admin.auth.admin.updateUserById(id, {password:temp});
     if (eu) return res.status(500).json({error:eu.message});
     return res.status(200).json({ok:true, tempPassword:temp});

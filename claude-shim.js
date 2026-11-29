@@ -433,9 +433,9 @@
     const r = await fetch("/api/invite", {method:"POST", headers:{"content-type":"application/json", authorization:"Bearer " + data.session.access_token}, body:JSON.stringify({changeEmail:{email, ...(uid ? {id:uid} : {})}})});
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "No se pudo cambiar el correo"); return j;
   };
-  window.STRIKD_RESETPW = async (uid) => {
+  window.STRIKD_RESETPW = async (uid, password) => {
     const { data } = await sb.auth.getSession();
-    const r = await fetch("/api/invite", {method:"POST", headers:{"content-type":"application/json", authorization:"Bearer " + data.session.access_token}, body:JSON.stringify({resetFor:uid})});
+    const r = await fetch("/api/invite", {method:"POST", headers:{"content-type":"application/json", authorization:"Bearer " + data.session.access_token}, body:JSON.stringify({resetFor:uid, ...(password ? {password} : {})})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "No se pudo cambiar la contraseña");
     return j;

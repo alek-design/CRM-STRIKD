@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script>window.STRIKD_BUILD="2026-11-29 16:08:03 UTC"</script>
+<script>window.STRIKD_BUILD="2026-11-29 16:09:53 UTC"</script>
 <script>(function(){var n=0;function show(t){try{var bm=document.getElementById("bootMsg");if(!document.getElementById("sgAuth")&&bm&&bm.hidden)return;if(++n>3)return;var b=document.getElementById("errBox");if(!b){b=document.createElement("div");b.id="errBox";b.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;background:#7f1d1d;color:#fff;font:12px/1.35 -apple-system,system-ui,sans-serif;padding:8px 10px;border-radius:10px;pointer-events:none;white-space:pre-wrap;word-break:break-word";(document.body||document.documentElement).appendChild(b);}b.textContent+=(b.textContent?"\n":"")+"Error: "+String(t).slice(0,220);}catch(_){}}window.addEventListener("error",function(e){if(e.lineno<=1||(e.filename&&e.filename.indexOf(location.origin)!==0))return;show((e.message||"")+(e.filename?" @"+e.filename.split("/").pop()+":"+e.lineno:""));});window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("promesa: "+(r&&(r.message||r.code)||r));});})();</script>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="STRIKD"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<link rel="stylesheet" href="/auth.css?v=1795968483">
+<link rel="stylesheet" href="/auth.css?v=1795968593">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="/claude-shim.js?v=1795968483"></script>
+<script src="/claude-shim.js?v=1795968593"></script>
 </head><body>
 <title>Tablero de Meets</title>
 <script>
@@ -7069,8 +7069,8 @@ function renderAccess(){
       <select id="accRole"><option value="am">Account Manager</option><option value="manager">Creator Partnerships Manager</option><option value="influencer">Influencer Outreach</option></select>
       <button type="button" class="btn small primary" id="accGo"${ACC.busy?" disabled":""}>${ACC.busy?"Creando…":"Dar de alta"}</button></div>
     ${ACC.msg ? `<p class="small ${ACC.ok?"okmsg":"err"}">${esc(ACC.msg)}</p>` : ""}
-    ${ACC.cred ? `<div class="acc-cred"><div class="row"><b>Mándale esto por WhatsApp:</b><div class="spacer"></div><button type="button" class="btn small primary" data-acccopy="1">Copiar mensaje</button></div><textarea rows="12" readonly>${esc(ACC.cred)}</textarea></div>` : ""}
-    <div class="acc-list">${users.map(u => `<div class="acc-row"><b>${esc(u.name||u.email)}</b><span class="mut small">${esc(u.email)}</span><span class="chip ${u.role==="none"?"muted":"info"}">${esc(roleOf(u.id)==="influencer" && u.role!=="head" ? "Influencer Outreach" : (RL[u.role]||u.role))}</span>${window.STRIKD_GOOGLE_USERS ? (gset.has(u.id) ? `<span class="chip valid">✓ Google Calendar</span>` : `<span class="chip muted">Sin Google Calendar</span>`) : ""}${u.active===false ? `<span class="chip muted">Dada de baja</span>` : ""}${window.STRIKD_CHEMAIL && S.isOwner && u.role!=="head" && u.active!==false ? `<button type="button" class="btn small" data-accmail="${esc(u.id)}" data-n="${esc(u.name||"")}" data-e="${esc(u.email)}">✉️ Cambiar correo</button>` : ""}${window.STRIKD_RESETPW && u.role!=="head" && u.id!==S.uid && u.active!==false ? `<button type="button" class="btn small" data-accpw="${esc(u.id)}" data-n="${esc(u.name||"")}" data-e="${esc(u.email)}">🔑 Nueva contraseña</button>` : ""}${u.role!=="head" && u.id!==S.uid && Object.values((S.allEvery||{})[u.id]||{}).some(m => m && !(m.flow||{}).lostAt && !(m.flow||{}).launchedAt) ? `<button type="button" class="btn small" data-accmove="${esc(u.id)}">Pasar sus prospectos</button>` : ""}${window.STRIKD_SETACTIVE && u.role!=="head" && u.id!==S.uid ? (u.active===false ? `<button type="button" class="btn small" data-accact="${esc(u.id)}|1">Reactivar</button>` : `<button type="button" class="pr-x" data-accact="${esc(u.id)}|0">Dar de baja</button>`) : ""}</div>`).join("")}
+    ${ACC.cred ? `<div class="acc-cred"><div class="row"><b>Mándale esto por WhatsApp:</b><div class="spacer"></div><button type="button" class="btn small" data-acccopy="1">Copiar mensaje</button><a class="btn small primary" target="_blank" rel="noopener" href="https://wa.me/${esc(String(ACC.phone||"").replace(/\D/g,""))}?text=${encodeURIComponent(ACC.cred)}">Enviar por WhatsApp</a></div><textarea rows="12" readonly>${esc(ACC.cred)}</textarea></div>` : ""}
+    <div class="acc-list">${users.map(u => `<div class="acc-row"><b>${esc(u.name||u.email)}</b><span class="mut small">${esc(u.email)}</span><span class="chip ${u.role==="none"?"muted":"info"}">${esc(roleOf(u.id)==="influencer" && u.role!=="head" ? "Influencer Outreach" : (RL[u.role]||u.role))}</span>${window.STRIKD_GOOGLE_USERS ? (gset.has(u.id) ? `<span class="chip valid">✓ Google Calendar</span>` : `<span class="chip muted">Sin Google Calendar</span>`) : ""}${u.active===false ? `<span class="chip muted">Dada de baja</span>` : ""}${window.STRIKD_CHEMAIL && S.isOwner && u.role!=="head" && u.active!==false ? `<button type="button" class="btn small" data-accmail="${esc(u.id)}" data-n="${esc(u.name||"")}" data-e="${esc(u.email)}">✉️ Cambiar correo</button>` : ""}${window.STRIKD_RESETPW && u.role!=="head" && u.id!==S.uid && u.active!==false ? `<button type="button" class="btn small" data-accpw="${esc(u.id)}" data-n="${esc(u.name||"")}" data-e="${esc(u.email)}" data-ph="${esc(((S.members||{})[u.id]||{}).phone||"")}">🔑 Poner contraseña</button>` : ""}${u.role!=="head" && u.id!==S.uid && Object.values((S.allEvery||{})[u.id]||{}).some(m => m && !(m.flow||{}).lostAt && !(m.flow||{}).launchedAt) ? `<button type="button" class="btn small" data-accmove="${esc(u.id)}">Pasar sus prospectos</button>` : ""}${window.STRIKD_SETACTIVE && u.role!=="head" && u.id!==S.uid ? (u.active===false ? `<button type="button" class="btn small" data-accact="${esc(u.id)}|1">Reactivar</button>` : `<button type="button" class="pr-x" data-accact="${esc(u.id)}|0">Dar de baja</button>`) : ""}</div>`).join("")}
       ${inv.map(i => `<div class="acc-row pend"><b>${esc(i.name||i.email)}</b><span class="mut small">${esc(i.email)}</span><span class="chip muted">Invitación enviada · ${esc(RL[i.role])}</span></div>`).join("")}</div>`;
 }
 document.addEventListener("click", async e => {
@@ -7097,7 +7097,7 @@ function accCred(name, email, temp){ return [
       ``,
       `3️⃣ Abre la app STRIKD desde tu pantalla de inicio e inicia sesión:`,
       `Correo: ${email}`,
-      `Contraseña temporal: ${temp}`,
+      `Contraseña: ${temp}`,
       ``,
       `4️⃣ Al entrar te va a pedir conectar tu Google Calendar (para los links de Meet), activar notificaciones y elegir modo claro u oscuro. Después cambia tu contraseña en Ajustes → Contraseña.`
     ].join("\n"); }
@@ -7112,9 +7112,11 @@ document.addEventListener("click", async e => { const b = e.target.closest("[dat
   b.disabled = false; schedule(); });
 document.addEventListener("click", async e => { const b = e.target.closest("[data-accpw]"); if (!b || !window.STRIKD_RESETPW) return;
   const name = b.dataset.n || "", email = b.dataset.e || "";
-  if (!confirm(`¿Crear una contraseña temporal nueva para ${name || email}? La de ahora deja de funcionar.`)) return;
-  b.disabled = true; b.textContent = "Creando…";
-  try{ const r = await window.STRIKD_RESETPW(b.dataset.accpw); ACC.ok = true; ACC.msg = `Nueva contraseña para ${email}. Mándale el mensaje de abajo.`; ACC.cred = accCred(name, email, r.tempPassword); }
+  const pw = prompt(`Nueva contraseña para ${name || email}\n\nEscríbela (mínimo 8 caracteres) o deja vacío para que se genere una.\nLa de ahora deja de funcionar.`, "");
+  if (pw === null) return;
+  if (pw.trim() && pw.trim().length < 8){ ACC.ok = false; ACC.msg = "La contraseña debe tener al menos 8 caracteres."; schedule(); return; }
+  b.disabled = true; b.textContent = "Guardando…";
+  try{ const r = await window.STRIKD_RESETPW(b.dataset.accpw, pw.trim()); ACC.ok = true; ACC.phone = b.dataset.ph || ""; ACC.msg = `Nueva contraseña para ${email}. Mándale el mensaje de abajo.`; ACC.cred = accCred(name, email, r.tempPassword); }
   catch(ex){ ACC.ok = false; ACC.msg = ex.message || "No se pudo cambiar la contraseña."; }
   schedule(); });
 
