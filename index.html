@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script>window.STRIKD_BUILD="2026-11-21 02:36:04 UTC"</script>
+<script>window.STRIKD_BUILD="2026-11-29 13:26:10 UTC"</script>
 <script>(function(){var n=0;function show(t){try{var bm=document.getElementById("bootMsg");if(!document.getElementById("sgAuth")&&bm&&bm.hidden)return;if(++n>3)return;var b=document.getElementById("errBox");if(!b){b=document.createElement("div");b.id="errBox";b.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;background:#7f1d1d;color:#fff;font:12px/1.35 -apple-system,system-ui,sans-serif;padding:8px 10px;border-radius:10px;pointer-events:none;white-space:pre-wrap;word-break:break-word";(document.body||document.documentElement).appendChild(b);}b.textContent+=(b.textContent?"\n":"")+"Error: "+String(t).slice(0,220);}catch(_){}}window.addEventListener("error",function(e){if(e.lineno<=1||(e.filename&&e.filename.indexOf(location.origin)!==0))return;show((e.message||"")+(e.filename?" @"+e.filename.split("/").pop()+":"+e.lineno:""));});window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("promesa: "+(r&&(r.message||r.code)||r));});})();</script>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="STRIKD"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<link rel="stylesheet" href="/auth.css?v=1795228564">
+<link rel="stylesheet" href="/auth.css?v=1795958770">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="/claude-shim.js?v=1795228564"></script>
+<script src="/claude-shim.js?v=1795958770"></script>
 </head><body>
 <title>Tablero de Meets</title>
 <script>
@@ -2189,7 +2189,7 @@ function maybeOnboard(){
   const skipUntil = Number(ls.push) || 0, snoozed = ls.push === "skip" ? false : skipUntil > Date.now();
   const pushAsk = !A.pushOn() && (A.pushSupported() || A.needsInstall()) && !snoozed && !ss;
   let steps = [];
-  if (!m.onboarded && ls.done !== "1") steps = ["google", "push", "theme"].filter(k => !(k==="google" && A.google().connected) && !(k==="push" && A.pushOn()));
+  if (!m.onboarded && ls.done !== "1") steps = ["google", "push", "theme"].filter(k => !(k==="google" && (A.google() || {}).connected) && !(k==="push" && A.pushOn()));
   else if (pushAsk && !ONB.checked) steps = ["push"];
   ONB.checked = true;
   if (!steps.length){ if (!m.onboarded && ls.done !== "1") onbFinish(); return; }
@@ -6548,9 +6548,10 @@ function orHist(x){
   const who = uid => uid && uid!=="auto" ? first(nameOf(S.ps||{}, uid)) : "";
   add(x.createdAt, `Se agregó a la lista${x.byMich ? " (Mich)" : ""}`);
   add(x.contactedAt, `DM por Instagram${x.contactedBy ? " · " + esc(who(x.contactedBy)) : ""}`);
-  const manual = new Set((x.mailLog||[]).map(m => m.threadId));
+  const ml = (Array.isArray(x.mailLog) ? x.mailLog : []).filter(m => m && typeof m === "object");
+  const manual = new Set(ml.map(m => m.threadId));
   [1,2,3].forEach(n => { if (n===1 && x.email1Tpl==="manual" && manual.has(x.email1Thread)) return; add(x[`email${n}At`], `✉ Email ${n} de 3${n===1 && x.email1Sender ? "" : ""}`); });
-  (x.mailLog||[]).forEach(m => add(m.at, `✉ Correo a mano${m.from ? " desde " + esc(String(m.from).split("@")[0]) : ""}${m.by ? " · " + esc(who(m.by)) : ""}: “${esc(String(m.subject||"").slice(0, 70))}”`));
+  ml.forEach(m => add(m.at, `✉ Correo a mano${m.from ? " desde " + esc(String(m.from).split("@")[0]) : ""}${m.by ? " · " + esc(who(m.by)) : ""}: “${esc(String(m.subject||"").slice(0, 70))}”`));
   if (x.emailRepliedAt && !x.emailBounced) add(x.emailRepliedAt, x.emailOptout ? "Pidió baja" : `💬 Contestó: “${esc(String(x.emailReplySnippet||"").slice(0, 120))}”`);
   if (x.emailBounced) add(x.emailBouncedAt || x.emailRepliedAt || x.email1At, "⚠️ El correo no se pudo entregar (rebotó)");
   add(x.dmDueAt, "Pasó a DM (3 emails sin respuesta)");
@@ -6686,7 +6687,7 @@ function orChkRun(rows){
   const seen = new Set();
   return orChkParse(OR.chk.text).filter(p => { const k = p.h || p.email; if (seen.has(k)) return false; seen.add(k); return true; }).map(p => {
     const r = (p.h && byH[p.h]) || (p.email && byE[p.email]) || null, x = r && r.x;
-    const sentAt = x ? Math.max(Number(x.email1At)||0, ...((x.mailLog||[]).map(m => Number(m.at)||0))) : 0;
+    const sentAt = x ? Math.max(Number(x.email1At)||0, ...((Array.isArray(x.mailLog) ? x.mailLog : []).map(m => Number(m && m.at)||0))) : 0;
     const st = !x ? "nuevo" : sentAt ? "enviado" : "lista";
     return {...p, r, st, sentAt, needEmail:!!(x && !x.email && p.email), diffEmail:!!(x && x.email && p.email && String(x.email).toLowerCase()!==p.email)};
   });
@@ -6710,7 +6711,7 @@ document.addEventListener("click", async e => {
     michRows().forEach(([u, id, x]) => {
       const em = String(x.email||"").trim().toLowerCase();
       if (!em || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || seen.has(em)) return;
-      if (orState(x).g!=="pend" || x.email1At || (x.mailLog||[]).length || x.contactedAt || x.meetId) return;
+      if (orState(x).g!=="pend" || x.email1At || (Array.isArray(x.mailLog) && x.mailLog.length) || x.contactedAt || x.meetId) return;
       seen.add(em);
       det.push({"Email": em, "Nombre": x.prospect||"", "Instagram": igUser(x.profile) ? "@" + igUser(x.profile) : "", "Seguidores": Number(x.followers)||"",
         "Etiquetas": [x.top && "Top tier", x.direct && "Contacto directo", x.personal && "Correo personalizado"].filter(Boolean).join(", ")});
@@ -6820,7 +6821,14 @@ function orFixReplies(){ if (OR_FIXED || !S.isLead || !window.STRIKD_GMAIL_POST)
     if (r.nuevas) quickToast(`✉️ ${r.nuevas} respuesta${r.nuevas===1?"":"s"} nueva${r.nuevas===1?"":"s"} marcada${r.nuevas===1?"":"s"}`);
     setTimeout(() => { OR_FIXED = false; }, 120e3); }).catch(() => { OR_FIXED = false; }); }  /* se vuelve a revisar cada 2 min mientras estés en Outreach */
 function orLast(x){ return Math.max(...["createdAt","contactedAt","statusAt","email1At","email2At","email3At","emailRepliedAt","videoLastAt","dmDueAt"].map(k => Number(x[k]) || 0)); }
+/* si algo falla al dibujar Outreach, en vez de pantalla en blanco se muestra el error (para poder arreglarlo) */
 function renderOutreach(){
+  try{ return renderOutreach0(); }
+  catch(e){ const box = $("orBox"); if (box){ const ln = String(e && e.stack || "").split("\n").slice(0, 3).join(" · ");
+    box.innerHTML = `<div class="or-sec"><p class="err"><b>No se pudo mostrar Outreach.</b> Mándale captura de esto a Alek:</p><pre class="small mut" style="white-space:pre-wrap;user-select:all">${esc(String(e && e.message || e))}\n${esc(ln)}\n${esc(window.STRIKD_BUILD || "")}</pre><button type="button" class="btn small" onclick="OR.sec='list';OR.l='accion';try{localStorage.removeItem('orSec')}catch(_){};schedule()">Reintentar</button></div>`; }
+    try{ console.error(e); }catch(_){} }
+}
+function renderOutreach0(){
   const box = $("orBox"); if (!box || S.tab!=="outreach" || busyIn(box)) return;
   orFixReplies();
   if (!adminMode()){ box.innerHTML = `<p class="empty">Solo para Head y Manager.</p>`; return; }
