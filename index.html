@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script>window.STRIKD_BUILD="2026-11-29 16:50:55 UTC"</script>
+<script>window.STRIKD_BUILD="2026-11-29 16:55:29 UTC"</script>
 <script>(function(){var n=0;function show(t){try{var bm=document.getElementById("bootMsg");if(!document.getElementById("sgAuth")&&bm&&bm.hidden)return;if(++n>3)return;var b=document.getElementById("errBox");if(!b){b=document.createElement("div");b.id="errBox";b.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;background:#7f1d1d;color:#fff;font:12px/1.35 -apple-system,system-ui,sans-serif;padding:8px 10px;border-radius:10px;pointer-events:none;white-space:pre-wrap;word-break:break-word";(document.body||document.documentElement).appendChild(b);}b.textContent+=(b.textContent?"\n":"")+"Error: "+String(t).slice(0,220);}catch(_){}}window.addEventListener("error",function(e){if(e.lineno<=1||(e.filename&&e.filename.indexOf(location.origin)!==0))return;show((e.message||"")+(e.filename?" @"+e.filename.split("/").pop()+":"+e.lineno:""));});window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("promesa: "+(r&&(r.message||r.code)||r));});})();</script>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="STRIKD"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<link rel="stylesheet" href="/auth.css?v=1795971055">
+<link rel="stylesheet" href="/auth.css?v=1795971329">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="/claude-shim.js?v=1795971055"></script>
+<script src="/claude-shim.js?v=1795971329"></script>
 </head><body>
 <title>Tablero de Meets</title>
 <script>
@@ -1840,7 +1840,7 @@ body.mob-open header.top{z-index:31}
     <div id="myVip" class="vip-mine" hidden></div>
   </section>
 
-  <section class="view" id="view-outreach" hidden><div id="orBox"></div></section>
+  <section class="view" id="view-outreach" hidden><div id="orBox"><p class="empty" id="orWait">Cargando Outreach…<br><small class="mut">versión <script>document.write(window.STRIKD_BUILD||"")</script></small></p></div></section>
 
   <section class="view" id="view-mich" hidden>
     <div class="mi-head"><div><h2>Mi lista</h2><p class="sub" id="miSum"></p></div>
@@ -2329,7 +2329,7 @@ let TOUCH_AT = 0;
 document.addEventListener("pointerdown", () => { TOUCH_AT = Date.now(); }, true);
 document.addEventListener("pointerup", () => { TOUCH_AT = 0; }, true);
 document.addEventListener("pointercancel", () => { TOUCH_AT = 0; }, true);
-function schedule(){ if(pending) return; pending=true; const go = () => { if (TOUCH_AT && Date.now() - TOUCH_AT < 800) return setTimeout(go, 60); pending=false; render(); }; setTimeout(go, 30); }
+function schedule(){ if(pending) return; pending=true; const go = () => { if (TOUCH_AT && Date.now() - TOUCH_AT < 800) return setTimeout(go, 60); pending=false; Promise.resolve().then(render).catch(e => { RENDER_ERR["pantalla"] = {msg:String(e && e.message || e), ln:String(e && e.stack || "").split("\n").slice(1, 3).map(x => x.trim()).join(" · ")}; showRenderErr(); }); }; setTimeout(go, 30); }
 
 async function profiles(ids){
   if (!user || !ids.length) return {};
@@ -2371,10 +2371,12 @@ async function render(){
   try{ syncTz(); tzHint(); }catch(_){}
   try{ const sp = $("stagePick"); if (sp) sp.hidden = !(adminMode() && !S.editingId); }catch(_){}
   if (!S.boardWeek) S.boardWeek = S.currentKey;
-  if (document.visibilityState==="visible") presBeat(false);
+  safeR("presencia", () => { if (document.visibilityState==="visible") presBeat(false); });
   safeR("equipo", computeTeam);
   const ids = Object.keys(S.team || {});
-  const ps = await profiles([...new Set(Object.keys(S.members).concat((S.config && S.config.headId) ? [S.config.headId] : []))]); S.ps = ps;
+  let ps = S.ps || {};
+  try{ ps = await profiles([...new Set(Object.keys(S.members||{}).concat((S.config && S.config.headId) ? [S.config.headId] : []))]) || {}; }catch(e){ RENDER_ERR["nombres"] = {msg:String(e && e.message || e), ln:""}; showRenderErr(); }
+  S.ps = ps;
   { const bw = $("bkWho"); if (bw) [...bw.options].forEach(o => { const t = esc(String(nameOf(ps, o.value))) + (o.value===S.uid ? " (yo)" : ""); if (o.innerHTML !== t) o.innerHTML = t; }); } // si el formulario se abrió antes de cargar los nombres
   safeR("ranking", () => renderBoard(ps, ids)); // ranking: solo AM
   const typing = document.activeElement && document.activeElement.id && document.activeElement.id.startsWith("rej_");

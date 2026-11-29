@@ -1831,7 +1831,7 @@ body.mob-open header.top{z-index:31}
     <div id="myVip" class="vip-mine" hidden></div>
   </section>
 
-  <section class="view" id="view-outreach" hidden><div id="orBox"></div></section>
+  <section class="view" id="view-outreach" hidden><div id="orBox"><p class="empty" id="orWait">Cargando Outreach…<br><small class="mut">versión <script>document.write(window.STRIKD_BUILD||"")</script></small></p></div></section>
 
   <section class="view" id="view-mich" hidden>
     <div class="mi-head"><div><h2>Mi lista</h2><p class="sub" id="miSum"></p></div>
@@ -2320,7 +2320,7 @@ let TOUCH_AT = 0;
 document.addEventListener("pointerdown", () => { TOUCH_AT = Date.now(); }, true);
 document.addEventListener("pointerup", () => { TOUCH_AT = 0; }, true);
 document.addEventListener("pointercancel", () => { TOUCH_AT = 0; }, true);
-function schedule(){ if(pending) return; pending=true; const go = () => { if (TOUCH_AT && Date.now() - TOUCH_AT < 800) return setTimeout(go, 60); pending=false; render(); }; setTimeout(go, 30); }
+function schedule(){ if(pending) return; pending=true; const go = () => { if (TOUCH_AT && Date.now() - TOUCH_AT < 800) return setTimeout(go, 60); pending=false; Promise.resolve().then(render).catch(e => { RENDER_ERR["pantalla"] = {msg:String(e && e.message || e), ln:String(e && e.stack || "").split("\n").slice(1, 3).map(x => x.trim()).join(" · ")}; showRenderErr(); }); }; setTimeout(go, 30); }
 
 async function profiles(ids){
   if (!user || !ids.length) return {};
@@ -2362,10 +2362,12 @@ async function render(){
   try{ syncTz(); tzHint(); }catch(_){}
   try{ const sp = $("stagePick"); if (sp) sp.hidden = !(adminMode() && !S.editingId); }catch(_){}
   if (!S.boardWeek) S.boardWeek = S.currentKey;
-  if (document.visibilityState==="visible") presBeat(false);
+  safeR("presencia", () => { if (document.visibilityState==="visible") presBeat(false); });
   safeR("equipo", computeTeam);
   const ids = Object.keys(S.team || {});
-  const ps = await profiles([...new Set(Object.keys(S.members).concat((S.config && S.config.headId) ? [S.config.headId] : []))]); S.ps = ps;
+  let ps = S.ps || {};
+  try{ ps = await profiles([...new Set(Object.keys(S.members||{}).concat((S.config && S.config.headId) ? [S.config.headId] : []))]) || {}; }catch(e){ RENDER_ERR["nombres"] = {msg:String(e && e.message || e), ln:""}; showRenderErr(); }
+  S.ps = ps;
   { const bw = $("bkWho"); if (bw) [...bw.options].forEach(o => { const t = esc(String(nameOf(ps, o.value))) + (o.value===S.uid ? " (yo)" : ""); if (o.innerHTML !== t) o.innerHTML = t; }); } // si el formulario se abrió antes de cargar los nombres
   safeR("ranking", () => renderBoard(ps, ids)); // ranking: solo AM
   const typing = document.activeElement && document.activeElement.id && document.activeElement.id.startsWith("rej_");
